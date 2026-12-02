@@ -9,7 +9,7 @@ mkdir -p "$PROJECT_ROOT/RL/models"
 mkdir -p "$PROJECT_ROOT/logs"
 
 RUN_ID="${WANDB_RUN_ID:-}"
-RESUME_FROM=""
+FORK_FROM=""
 MODEL_PATH="${MODEL_PATH:-}"
 DATASET_PATH="${DATASET_PATH:-}"
 
@@ -25,18 +25,18 @@ while [[ $# -gt 0 ]]; do
             RUN_ID="${1#*=}"
             shift
             ;;
-        --resume-from)
+        --fork-from)
             if [[ $# -lt 2 || -z "$2" || "$2" == -* ]]; then
-                echo "Usage: --resume-from 'run_id?_step=STEP'" >&2
+                echo "Usage: --fork-from 'run_id?_step=STEP'" >&2
                 exit 2
             fi
-            RESUME_FROM="$2"
+            FORK_FROM="$2"
             shift 2
             ;;
-        --resume-from=*)
-            RESUME_FROM="${1#*=}"
-            if [[ -z "$RESUME_FROM" ]]; then
-                echo "Usage: --resume-from 'run_id?_step=STEP'" >&2
+        --fork-from=*)
+            FORK_FROM="${1#*=}"
+            if [[ -z "$FORK_FROM" ]]; then
+                echo "Usage: --fork-from 'run_id?_step=STEP'" >&2
                 exit 2
             fi
             shift
@@ -70,12 +70,12 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-if [ -n "$RESUME_FROM" ]; then
+if [ -n "$FORK_FROM" ]; then
     if [ -n "$RUN_ID" ]; then
-        echo "--resume-from cannot be combined with --run-id or WANDB_RUN_ID." >&2
+        echo "--fork-from cannot be combined with --run-id or WANDB_RUN_ID." >&2
         exit 2
     fi
-    echo ">>> [WandB] Resume logging from: $RESUME_FROM"
+    echo ">>> [WandB] Fork run from: $FORK_FROM"
 elif [ -n "$RUN_ID" ]; then
     export WANDB_RUN_ID="$RUN_ID"
     echo ">>> [WandB] RESUME logging into Run ID: $WANDB_RUN_ID"
@@ -107,6 +107,6 @@ echo "=== Starting Train ==="
 python "$PROJECT_ROOT/RL/training.py" \
     ${MODEL_PATH:+--model-path "$MODEL_PATH"} \
     ${RUN_ID:+--run-id "$RUN_ID"} \
-    ${RESUME_FROM:+--resume-from "$RESUME_FROM"} \
+    ${FORK_FROM:+--fork-from "$FORK_FROM"} \
     ${DATASET_PATH:+--dataset-path "$DATASET_PATH"} \
     "${EXTRA_ARGS[@]}" 2>&1 | tee "$LOG_FILE"
