@@ -43,6 +43,32 @@ def get_agent(checkpoint_path=None):
         _cached_agent = agent
     return agent
 
+def _worker_move_steps(state, path, push_count):
+    for direction in path:
+        dy, dx = _DIR_DELTA[direction]
+        state.move(dy, dx)
+        yield {
+            "step": push_count,
+            "action_type": "move",
+            "action_id": None,
+            "box_pos": None,
+            "direction": direction,
+            "direction_name": _DIR_NAMES[direction],
+            "direction_char": _DIR_CHAR[direction],
+            "direction_delta": (dy, dx),
+            "matrix": state.get_matrix(),
+            "boxes": state.get_boxes_position(),
+            "worker": state.get_worker_position(),
+            "docks": state.get_docks_position(),
+            "reward": 0.0,
+            "done": False,
+            "solved": False,
+            "deadlock": False,
+            "timeout": False,
+            "message": "Walking",
+        }
+
+
 def dqn_step_generator(matrix, max_pushes=100, checkpoint_path=None):
     agent = get_agent(checkpoint_path)
     env = sokoban_cpp.SokobanEnv(max_pushes=max_pushes, avoid_dead_squares=False)
@@ -81,6 +107,13 @@ def dqn_step_generator(matrix, max_pushes=100, checkpoint_path=None):
             break
         box_y, box_x, direction = pos_dir
 
+        path = env.find_path_to_push(box_y, box_x, direction)
+        if path is None:
+            break
+        if path:
+            # get_state() returns a copy for replaying the walk before the push.
+            yield from _worker_move_steps(env.get_state(), path, step_idx)
+
         obs, reward, done, info = env.step(action_id)
         step_idx = env.step_count
 
@@ -94,6 +127,7 @@ def dqn_step_generator(matrix, max_pushes=100, checkpoint_path=None):
 
         yield {
             "step": step_idx,
+            "action_type": "push",
             "action_id": action_id,
             "box_pos": (box_y, box_x),
             "direction": direction,

@@ -210,6 +210,9 @@ def main():
                         ai_running = False
                         status_text = "Đã dừng (Hết lượt đẩy hoặc không có action hợp lệ)"
                         status_color = (255, 179, 0)
+                    elif step_info.get("action_type") == "move":
+                        status_text = f"AI đang di chuyển... ({step_info['direction_name']})"
+                        status_color = (255, 215, 64)
                     else:
                         status_text = f"AI đang đẩy hộp... (Push #{pushes_count})"
                         status_color = (255, 215, 64)

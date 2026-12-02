@@ -45,10 +45,18 @@ def main():
 
     parser = argparse.ArgumentParser(description="Train DQN for Sokoban")
     parser.add_argument("--model-path", "-m", type=str, default=None)
-    parser.add_argument("--run-id", "-r", type=str, default=None)
+    wandb_run = parser.add_mutually_exclusive_group()
+    wandb_run.add_argument("--run-id", "-r")
+    wandb_run.add_argument(
+        "--resume-from",
+        metavar="RUN_ID?_step=STEP",
+        help="Rewind W&B run history to the specified step and resume logging.",
+    )
     parser.add_argument("--dataset-path","-d", type=str, default=None)
     parser.add_argument("--checkpoint-dir", type=Path, default=None)
     args = parser.parse_args()
+    if args.resume_from is not None and os.getenv("WANDB_RUN_ID"):
+        parser.error("--resume-from cannot be combined with WANDB_RUN_ID")
 
     set_seed(42)
 
@@ -146,7 +154,9 @@ def main():
         },
     }
 
-    if args.run_id:
+    if args.resume_from is not None:
+        kwargs["resume_from"] = args.resume_from
+    elif args.run_id:
         kwargs["id"] = args.run_id
         kwargs["resume"] = "allow"
 
