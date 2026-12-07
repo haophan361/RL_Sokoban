@@ -9,7 +9,6 @@ mkdir -p "$PROJECT_ROOT/RL/models"
 mkdir -p "$PROJECT_ROOT/logs"
 
 RUN_ID="${WANDB_RUN_ID:-}"
-FORK_FROM=""
 MODEL_PATH="${MODEL_PATH:-}"
 DATASET_PATH="${DATASET_PATH:-}"
 
@@ -23,22 +22,6 @@ while [[ $# -gt 0 ]]; do
             ;;
         --run-id=*)
             RUN_ID="${1#*=}"
-            shift
-            ;;
-        --fork-from)
-            if [[ $# -lt 2 || -z "$2" || "$2" == -* ]]; then
-                echo "Usage: --fork-from 'run_id?_step=STEP'" >&2
-                exit 2
-            fi
-            FORK_FROM="$2"
-            shift 2
-            ;;
-        --fork-from=*)
-            FORK_FROM="${1#*=}"
-            if [[ -z "$FORK_FROM" ]]; then
-                echo "Usage: --fork-from 'run_id?_step=STEP'" >&2
-                exit 2
-            fi
             shift
             ;;
         --model-path|--checkpoint|--model|-m)
@@ -70,13 +53,7 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-if [ -n "$FORK_FROM" ]; then
-    if [ -n "$RUN_ID" ]; then
-        echo "--fork-from cannot be combined with --run-id or WANDB_RUN_ID." >&2
-        exit 2
-    fi
-    echo ">>> [WandB] Fork run from: $FORK_FROM"
-elif [ -n "$RUN_ID" ]; then
+if [ -n "$RUN_ID" ]; then
     export WANDB_RUN_ID="$RUN_ID"
     echo ">>> [WandB] RESUME logging into Run ID: $WANDB_RUN_ID"
 else
@@ -107,6 +84,5 @@ echo "=== Starting Train ==="
 python "$PROJECT_ROOT/RL/training.py" \
     ${MODEL_PATH:+--model-path "$MODEL_PATH"} \
     ${RUN_ID:+--run-id "$RUN_ID"} \
-    ${FORK_FROM:+--fork-from "$FORK_FROM"} \
     ${DATASET_PATH:+--dataset-path "$DATASET_PATH"} \
     "${EXTRA_ARGS[@]}" 2>&1 | tee "$LOG_FILE"

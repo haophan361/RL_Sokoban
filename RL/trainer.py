@@ -62,8 +62,11 @@ def evaluate(agent, env, dataset):
                 solved_count += 1
                 push_list.append(pushes)
 
-            val_pbar.set_postfix(sr=f"{solved_count / (idx + 1) * 100:.1f}%")
-            
+            val_pbar.set_postfix(
+                sr=f"{solved_count / (idx + 1) * 100:.1f}%",
+                refresh=False,
+            )
+
     finally:
         val_pbar.close()
         if hasattr(env, "enable_reward_shaping"):
