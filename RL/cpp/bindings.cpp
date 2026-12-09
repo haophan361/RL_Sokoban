@@ -35,6 +35,8 @@ public:
         info["solved"] = r.info.solved;
         info["deadlock"] = r.info.deadlock;
         info["timeout"] = r.info.timeout;
+        info["terminated"] = r.done && !r.info.timeout;
+        info["truncated"] = r.info.timeout;
         info["pushes"] = r.info.pushes;
         info["player_moves"] = r.info.player_moves;
         return py::make_tuple(obs_to_numpy(), r.reward, r.done, info);
@@ -49,8 +51,6 @@ public:
         return arr;
     }
 
-    bool get_enable_reward_shaping() const { return env.enable_reward_shaping; }
-    void set_enable_reward_shaping(bool val) { env.enable_reward_shaping = val; }
 
     int num_actions() const { return env.num_actions; }
     int height() const { return env.state.height; }
@@ -108,7 +108,6 @@ PYBIND11_MODULE(sokoban_cpp, m) {
         .def("reset", &PySokobanEnv::reset)
         .def("step", &PySokobanEnv::step, py::arg("action"))
         .def("get_valid_action_mask", &PySokobanEnv::get_valid_action_mask)
-        .def_property("enable_reward_shaping", &PySokobanEnv::get_enable_reward_shaping, &PySokobanEnv::set_enable_reward_shaping)
         .def_property_readonly("num_actions", &PySokobanEnv::num_actions)
         .def_property_readonly("height", &PySokobanEnv::height)
         .def_property_readonly("width", &PySokobanEnv::width)

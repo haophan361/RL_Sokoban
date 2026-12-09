@@ -22,7 +22,6 @@ sources = [
     "src/state.cpp",
     "src/deadlock_detector.cpp",
     "src/sokoban_env.cpp",
-    "src/reward_shaping.cpp",
 ]
 
 ext_modules = [
