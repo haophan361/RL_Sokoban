@@ -200,9 +200,10 @@ class DQNAgent:
         self.gradient_steps = checkpoint.get("gradient_steps", 0)
 
         if not self.inference_only and load_buffer and "replay_buffer" in checkpoint:
-            self.replay_buffer.load_state_dict(checkpoint["replay_buffer"])
-            print(f"[LOAD] Replay buffer restored: {len(self.replay_buffer):,} transitions")
-
+            if self.replay_buffer.load_state_dict(checkpoint["replay_buffer"]):
+                print(f"[LOAD] Replay buffer restored: {len(self.replay_buffer):,} transitions")
+            else:
+                print("[LOAD] Legacy replay lacks source action masks and n-step lengths (warm-up will run)")
         elif not load_buffer or self.inference_only:
             print("[LOAD] Skipped loading replay buffer (eval/inference mode)")
         else:
