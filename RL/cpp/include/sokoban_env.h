@@ -9,7 +9,6 @@
 #include "state.h"
 #include "deadlock_detector.h"
 #include "step_info.h"
-#include "reward_shaping.h"
 
 class SokobanEnv {
 public:
@@ -23,10 +22,6 @@ public:
     int max_pushes = 0;
     bool avoid_dead_squares = false;
     int boxes_on_dock = 0;
-    float last_potential = -200.0f;
-    bool  last_potential_valid = false;
-    int astar_max_nodes = 50000;
-    bool enable_reward_shaping = true;
 
     std::vector<std::string> matrix;
     std::vector<std::vector<bool>> is_dead_squares;

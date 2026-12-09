@@ -24,10 +24,6 @@ def evaluate(agent, env, dataset):
     total_reward = 0.0
     push_list = []
 
-    prev_shaping = getattr(env, "enable_reward_shaping", False)
-    if hasattr(env, "enable_reward_shaping"):
-        env.enable_reward_shaping = False
-
     val_pbar = tqdm(
         range(len(dataset)),
         desc="Eval",
@@ -69,8 +65,6 @@ def evaluate(agent, env, dataset):
 
     finally:
         val_pbar.close()
-        if hasattr(env, "enable_reward_shaping"):
-            env.enable_reward_shaping = prev_shaping
 
     n = len(dataset)
     return {
@@ -130,14 +124,16 @@ def train_one_episode(agent, env, dataset, n_step: int = 6):
 
         action = agent.select_action(obs, action_mask, training=True)
         next_obs, reward, done, info = env.step(action)
+        # done ends collection; only true termination ends the Bellman return.
+        terminated = info.get("terminated", done and not info.get("timeout", False))
 
         next_action_mask = (
             np.zeros(env.num_actions, dtype=np.bool_)
-            if done
+            if terminated
             else env.get_valid_action_mask()
         )
 
-        n_step_buf.append((obs, action, action_mask, reward, next_obs, done, next_action_mask))
+        n_step_buf.append((obs, action, action_mask, reward, next_obs, terminated, next_action_mask))
         if agent.sil_buffer is not None:
             episode_pushes.append((obs, action_mask, action, reward))
 

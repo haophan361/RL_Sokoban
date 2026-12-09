@@ -1,5 +1,4 @@
 #include "sokoban_env.h"
-#include "reward_shaping.h"
 #include <algorithm>
 #include <queue>
 #include <set>
@@ -64,17 +63,6 @@ void SokobanEnv::reset() {
     this->state = this->initial_state;
     this->step_count = 0;
     this->boxes_on_dock = count_boxes_on_goal();
-
-    if (this->enable_reward_shaping) {
-        AStarResult res = RewardShaping::astar_search(
-            *this, this->state, this->astar_max_nodes
-        );
-        this->last_potential = res.solved ? static_cast<float>(-res.pushes) : -200.0f;
-        this->last_potential_valid = res.solved;
-    } else {
-        this->last_potential = 0.0f;
-        this->last_potential_valid = true;
-    }
 
     get_observation();
 }
@@ -240,7 +228,7 @@ std::vector<int> SokobanEnv::valid_push(const State& state, bool avoid_dead) con
             }
 
             char cell = state.get_matrix_element(dest_y, dest_x);
-            if (cell != '.' && cell != ' ') {
+            if (cell != '.' && cell != ' ' && cell != '@') {
                 continue;
             }
 
@@ -370,7 +358,7 @@ StepResult SokobanEnv::step(int action_id) {
         }
     }
 
-    bool timeout = step_count >= max_pushes;
+    bool timeout = !solved && !deadlock && step_count >= max_pushes;
     float reward = -1.0f;
     bool done = false;
 
@@ -383,44 +371,7 @@ StepResult SokobanEnv::step(int action_id) {
         done = true;
     } 
     else if (timeout) {
-        reward -= 10.0f;
         done = true;
-    }
-
-    if (this->enable_reward_shaping) {
-        float potential_before = this->last_potential;
-        bool  potential_before_valid = this->last_potential_valid;
-
-        float potential_after;
-        bool  potential_after_valid;
-
-        if (solved) {
-            potential_after       = 0.0f;
-            potential_after_valid = true;
-        }
-        else if (deadlock) {
-            potential_after       = -101.0f;
-            potential_after_valid = true;
-        } 
-        else if (timeout) {
-            potential_after       = -11.0f;
-            potential_after_valid = true;
-        } 
-        else {
-            AStarResult res = RewardShaping::astar_search(*this, this->state, this->astar_max_nodes);
-            potential_after = res.solved ? static_cast<float>(-res.pushes) : -200.0f;
-            potential_after_valid = res.solved;
-        }
-
-        if (potential_before_valid && potential_after_valid) {
-            float shaping = RewardShaping::compute_shaping_reward(
-                potential_before, potential_after, 0.99f
-            );
-            reward += shaping;
-        }
-
-        this->last_potential       = potential_after;
-        this->last_potential_valid = potential_after_valid;
     }
 
     StepInfo info;
